@@ -203,7 +203,7 @@ def test_text_project_lists_shortcuts_and_ctrl_h_opens_help(vexcode, page, site,
     vexcode.start_text_project(language)
     tools = ToolsMenu(page, site)
     rows = tools.open_submenu("Keyboard Shortcuts")
-    assert [(r["label"], r["shortcut"]) for r in rows] == list(site.shortcuts)
+    assert [(r["label"], r["shortcut"]) for r in rows] == list(site.text_project_shortcuts)
     tools.close()
     vexcode.focus_outside_editors()
     _press(vexcode, "Control+h")

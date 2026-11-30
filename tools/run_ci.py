@@ -59,7 +59,8 @@ def run_site(key: str, url: str, override: bool, browser: str, markers: str, rep
         f"--base-url={url}",
         *BROWSERS[browser],
         "-p", "no:cacheprovider",
-        "-rfEs",
+        "-v",      # one line per test, so progress is visible in the log
+        "-rfEsX",
         f"--html={reports / (key + '.html')}", "--self-contained-html",
         f"--junitxml={reports / (key + '.xml')}",
         "-o", f"junit_suite_name={key}",
@@ -85,7 +86,20 @@ def run_site(key: str, url: str, override: bool, browser: str, markers: str, rep
     return proc.returncode
 
 
+def _keep_awake():
+    """On Windows, stop the computer from going to sleep while tests run
+    (a sleeping PC freezes the browsers mid-test -- this happened on
+    2026-11-28: standby 8 minutes into a run). Uses the same request video
+    players make; it lasts only while this process runs and changes no
+    power settings. A closed laptop lid still sleeps."""
+    if sys.platform == "win32":
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+
+
 def main() -> int:
+    _keep_awake()
     # Never crash on a character the console can't show (Windows consoles
     # aren't UTF-8 by default; the Jenkinsfile sets PYTHONIOENCODING too).
     for stream in (sys.stdout, sys.stderr):

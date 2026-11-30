@@ -115,6 +115,7 @@ def vexcode(page, site) -> VEXcodePage:
     page.goto("/", timeout=60000)
     app = VEXcodePage(page, site)
     app.wait_until_loaded()
+    app.close_startup_whats_new()
     return app
 
 
