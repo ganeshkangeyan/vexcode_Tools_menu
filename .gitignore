@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 reports/
 .pytest_cache/
+ci_all.txt

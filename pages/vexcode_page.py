@@ -6,6 +6,8 @@ the "Save now?" prompt, the Help panel and the Blocks toolbox.
 The project-starting steps mirror the File menu suite (a separate repo) --
 kept to the minimum the Tools tests use, so the two suites stay independent.
 """
+import re
+
 from playwright.sync_api import Page, expect
 
 from pages.base_page import BasePage
@@ -58,7 +60,27 @@ class VEXcodePage(BasePage):
         old.close()
         self.page = new
         self.wait_until_loaded()
+        self.close_startup_whats_new()
         self.page.wait_for_function("() => window.Blockly && Blockly.getMainWorkspace()", timeout=30000)
+
+    def close_startup_whats_new(self):
+        """Wait for the What's New popup a fresh browser always gets, and let
+        the auto-close handler shut it, *before* the test starts.
+
+        Why: it can appear many seconds after the app looks ready, and
+        closing it mid-test also closes whatever the test had just opened
+        (Tools menu, right-click menu) -- the main cause of the 2026-11-30
+        all-product failures. VEXcode writes "<product>version" to local
+        storage the moment it shows the popup (v5version, goversion, ...),
+        so that key tells us it has been shown; in a reopened tab it's
+        already there and nothing is shown."""
+        try:
+            self.page.wait_for_function(
+                "() => Object.keys(localStorage).some(k => /version$/i.test(k))", timeout=30000)
+        except Exception:
+            return  # never shown on this product/version -- nothing to wait for
+        expect(self.whats_new_popup).to_be_hidden(timeout=15000)   # the handler closes it
+        self.page.wait_for_timeout(500)
 
     # --- Workspace -------------------------------------------------------
     @property
@@ -124,15 +146,28 @@ class VEXcodePage(BasePage):
     # --- Help panel (Ctrl + H) -------------------------------------------
     @property
     def help_panel(self):
-        return self.page.locator(".help_system_wrapper")
+        # .help_system_wrapper (V5/123/EXP) or .help_system_wrapper_aim (GO/IQ)
+        return self.page.locator("[class*=help_system_wrapper]").first
 
     def expect_help_open(self, text_project: bool = False):
-        """Blocks: "Select a block to see more information."; Python/C++:
-        "Select the question mark icon next to a command..." (live 2026-11-28)."""
+        """Text Help (V5/123/EXP): Blocks says "Select a block to see more
+        information."; Python/C++ "Select the question mark icon next to a
+        command..." (live 2026-11-28).
+
+        Iframe Help (GO/IQ): the VEX API site's Help landing page for Blocks
+        or for text. (IQ C++ loads the *python* landing page -- 2026-11-30,
+        see TEST_CASES.md findings -- so text projects accept either.)"""
         expect(self.help_panel).to_be_visible(timeout=5000)
-        expect(self.help_panel).to_contain_text(
-            "Select the question mark icon next to a command" if text_project
-            else "Select a block to see more information.")
+        if self.site.help_iframe:
+            frame = self.help_panel.locator("iframe")
+            expect(frame).to_be_visible(timeout=5000)
+            kind = "(python|cpp)" if text_project else "blocks"
+            expect(frame).to_have_attribute("src", re.compile(
+                re.escape(self.site.help_landing_base) + kind + r"/Help_Landing\.html"))
+        else:
+            expect(self.help_panel).to_contain_text(
+                "Select the question mark icon next to a command" if text_project
+                else "Select a block to see more information.")
 
     def focus_outside_editors(self):
         """Give focus to the page itself, not the Blocks workspace or code

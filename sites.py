@@ -36,6 +36,14 @@ class SiteConfig:
     # Speech Settings and Expand Logic). Empty dict = no text projects.
     text_tools_items: dict = field(default_factory=dict)
     shortcuts: tuple = STANDARD_SHORTCUTS
+    # Keyboard Shortcuts in a Python / C++ project, if different (GO's
+    # Python has no Step -- confirmed 2026-11-30).
+    text_shortcuts: Optional[tuple] = None
+    # Help panel: V5/123/EXP show text ("Select a block to see more
+    # information."); GO and IQ show the VEX API site in an iframe
+    # (api.vex.com/vexcode/<product>/home/<blocks|python>/Help_Landing.html,
+    # confirmed 2026-11-30).
+    help_iframe: bool = False
     hardware_items: tuple = ()     # all disabled with no Brain connected
     api_reference_url: str = ""    # where Tools > API Reference opens (Gen 2 on IQ)
     drivers_url: Optional[str] = None
@@ -45,6 +53,15 @@ class SiteConfig:
     # the "Select a Project Type" answer EXP asks for.
     language_dialog: bool = True
     project_type_choice: Optional[str] = None
+
+    @property
+    def text_project_shortcuts(self) -> tuple:
+        return self.text_shortcuts or self.shortcuts
+
+    @property
+    def help_landing_base(self) -> str:
+        """e.g. https://api.vex.com/vexcode/go/home/ (iframe Help only)."""
+        return self.api_reference_url.replace("api.vex.com/", "api.vex.com/vexcode/")
 
     @property
     def text_languages(self) -> list:
@@ -94,6 +111,8 @@ SITES = {
                      "API Reference (searchable)", "Expand Logic Categories"),
         text_tools_items={"python": ("Keyboard Shortcuts", "API Reference (searchable)")},
         shortcuts=STEP_SHORTCUTS,
+        text_shortcuts=STANDARD_SHORTCUTS,
+        help_iframe=True,
         api_reference_url="https://api.vex.com/go/home/",
         language_dialog=False,  # New Text Project goes straight to Python
     ),
@@ -123,6 +142,7 @@ SITES = {
             "cpp": ("Keyboard Shortcuts", "Hardware", "Download Drivers", "API Reference (searchable)"),
         },
         hardware_items=IQ_EXP_HARDWARE,
+        help_iframe=True,
         api_reference_url="https://api.vex.com/iq2/home/",  # IQ opens as Gen 2 by default
         drivers_url=DRIVERS_URL,
     ),
