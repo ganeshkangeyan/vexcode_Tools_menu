@@ -98,7 +98,7 @@ pipeline {
     post {
         always {
             junit allowEmptyResults: true, testResults: 'reports/*.xml'
-            archiveArtifacts allowEmptyArchive: true, artifacts: 'reports/*.html, reports/*.log'
+            archiveArtifacts allowEmptyArchive: true, artifacts: 'reports/*.html, reports/*.log, test-results/**'
         }
     }
 }
