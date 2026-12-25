@@ -12,8 +12,8 @@ to be *heard* are tested manually.
 every product that has them (GO: no C++; 123: Blocks only). Choose with
 `pytest --project=python`. Theme, Speech Settings, Expand Logic and Read Block
 exist only in Blocks projects. Verified: the Python and C++
-versions on V5, IQ, EXP and GO on 2026-12-24, the Blocks versions on V5 on
-2026-12-25. Blocks on IQ, EXP, GO and 123 has not been run again yet.
+versions on V5, IQ, EXP and GO on 2026-12-24, the Blocks versions on
+V5, IQ, EXP, GO and 123 on 2026-12-25.
 
 ## Tools menu on each product
 
