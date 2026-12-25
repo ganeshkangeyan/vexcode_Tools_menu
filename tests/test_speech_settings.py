@@ -43,7 +43,7 @@ def needs_voice(vexcode):
 # --- The dialog ---------------------------------------------------------------------
 
 def test_dialog_shows_voices_sliders_and_buttons(tools):
-    """IQT-31/32, Testpad 417-425/445/453."""
+    """IQT-31, IQT-32, Testpad 417-425/445/453."""
     dialog = tools.open_speech_settings()
     expect(dialog.title).to_be_visible()
     expect(dialog.voices_label).to_be_visible()
@@ -102,7 +102,7 @@ def test_voice_names_fit_inside_the_dialog(tools, needs_voice):
     "unsaved Pitch/Speed to the last saved values (100% by default). When VEX "
     "fixes it this test passes -- strict=True then reports it, so remove this marker."))
 def test_changing_voice_keeps_pitch_and_speed(tools, needs_voice):
-    """Testpad 426-442: voice, pitch and speed are separate settings --
+    """TM-31, Testpad 426-442: voice, pitch and speed are separate settings --
     changing the voice shouldn't undo slider changes."""
     dialog = tools.open_speech_settings()
     if len(dialog.voices()) < 2:
@@ -158,7 +158,7 @@ def test_changed_settings_kept_when_vexcode_reopened(tools, vexcode, page, site)
     "voice but the last *saved* Pitch/Speed -- slider changes are only heard "
     "after Done. When fixed this passes; strict=True reports it, remove this marker."))
 def test_test_voice_previews_unsaved_pitch_and_speed(tools, vexcode, needs_voice):
-    """Testpad 444: "set the pitch and speed, then click Test Voice"."""
+    """TM-32, Testpad 444: "set the pitch and speed, then click Test Voice"."""
     dialog = tools.open_speech_settings()
     _change_settings(dialog)
     dialog.test_voice_button.click()

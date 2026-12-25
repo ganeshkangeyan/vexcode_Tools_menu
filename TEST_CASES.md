@@ -8,6 +8,12 @@ Scope agreed 2026-11-28: **web browser only**. Hardware actions, other
 devices (iPad / Android / tablet / Mac / offline app) and anything that has
 to be *heard* are tested manually.
 
+**Project types.** The cases marked "Blocks, Python, C++" run in all three on
+every product that has them (GO: no C++; 123: Blocks only). Choose with
+`pytest --project=python`. Theme, Speech Settings, Expand Logic and Read Block
+exist only in Blocks projects. Verified on 2026-12-24: the Python and C++
+versions; the Blocks versions of the changed cases have not been run again yet.
+
 ## Tools menu on each product
 
 | Item | V5 | IQ | EXP | 123 | GO |
@@ -16,7 +22,7 @@ to be *heard* are tested manually.
 | Keyboard Shortcuts › Start / Stop / Open Help | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ↳ Step (Ctrl + l) | — | — | — | ✅ | ✅ |
 | Speech Settings | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Hardware › (disabled without a Brain) | Brain FW, Python, Beta FW | Brain FW, Controller FW, Python | Brain FW, Controller FW, Python | — | — |
+| Hardware › (disabled without a Brain) | Brain FW, Python, Brain name, Team number, Beta FW | Brain FW, Controller FW, Python, Brain name | Brain FW, Controller FW, Python, Brain name | — | — |
 | Download Drivers | — | ✅ | ✅ | — | — |
 | Manage VEXcode Sounds | ✅ | — | — | — | — |
 | API Reference (searchable) | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -31,7 +37,7 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | TM-01 | Tools lists this product's items in order | new | `test_tools_menu.py::test_tools_menu_lists_items_in_order` |
 | TM-02 | Menu closes on second click / outside click | new | `test_tools_menu_closes_*` |
 | TM-03 | Only Theme, Keyboard Shortcuts, Hardware have `>` | 327, 366 | `test_only_theme_shortcuts_and_hardware_have_submenus` |
-| — | Python / C++ project: no Speech Settings (or Theme, Expand Logic) | 472–482 | `test_text_project_tools_menu` |
+| TM-30 | Python / C++ project: no Speech Settings (or Theme, Expand Logic) | 472–482 | `test_text_project_tools_menu` |
 | TM-04 | Theme › Standard, Classic | 291 ⚠️ | `test_theme.py::test_theme_submenu_offers_standard_and_classic` |
 | IQT-07 | Fresh browser uses Standard | 295 | `test_fresh_browser_uses_standard_theme` |
 | TM-05 | Classic applies; block colours change | 290–293 | `test_classic_theme_applies_and_changes_block_colours` |
@@ -39,14 +45,18 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | TM-07 | Back to Standard restores colours | new | `test_switching_back_to_standard_restores_colours` |
 | TM-08 | Theme change keeps blocks, categories, toolbox blocks | 296–301, 312 | `test_theme_change_keeps_blocks_and_toolbox` |
 | IQT-13 | Shortcuts submenu lists this product's shortcuts | 325–328 | `test_keyboard_shortcuts.py::test_shortcuts_submenu_lists_this_products_shortcuts` |
-| IQT-14 | Clicking "Open Help" opens Help; Start / Stop / Step entries do nothing without a Brain | 330, 409 | `test_clicking_open_help_entry_opens_help`, `test_clicking_start_stop_entries_without_a_brain_does_nothing` |
+| IQT-14, TL-01 | Clicking "Open Help" opens Help (Blocks, Python, C++) | 330 | `test_clicking_open_help_entry_opens_help` |
+| IQT-14, TL-02 | Clicking Start / Stop / Step without a Brain does nothing (Blocks, Python, C++) | 330, 409 | `test_clicking_start_stop_entries_without_a_brain_does_nothing` |
 | IQT-15 | Ctrl + H opens Help | 334, 347–349 | `test_ctrl_h_opens_help` |
 | IQT-16 | Ctrl + H with Help open keeps it open | 410 | `test_ctrl_h_when_help_is_open_keeps_it_open` |
-| IQT-18 | Ctrl + O asks for a project file | 351–353, 356 | `test_ctrl_o_asks_for_a_project_file` |
-| IQT-17 | Ctrl + O with unsaved changes → "Save now?" | 354–355 | `test_ctrl_o_with_unsaved_changes_asks_to_save_first` |
-| IQT-19 | Ctrl + S on a new project → save dialog, saved | 357–361 | `test_ctrl_s_saves_a_new_project_through_the_save_dialog` |
-| IQT-20 | Ctrl + S on a saved project → saves, no dialog | 362 | `test_ctrl_s_on_a_saved_project_saves_without_a_dialog` |
-| IQT-22 | Ctrl + Enter / E / L without a Brain → nothing | 409 | `test_start_stop_shortcuts_without_a_brain_do_nothing` |
+| TL-07 | Ctrl + H with the cursor in the code opens Find & Replace (Python, C++) | 373 | `test_ctrl_h_in_the_code_opens_find_and_replace` |
+| IQT-18, TL-06 | Ctrl + O on a saved project opens the chosen file (Blocks, Python, C++) | 351–353, 356 | `test_ctrl_o_asks_for_a_project_file` |
+| IQT-17, TL-05 | Ctrl + O with unsaved changes → "Save now?" (Blocks, Python, C++) | 354–355 | `test_ctrl_o_with_unsaved_changes_asks_to_save_first` |
+| IQT-19, TL-03 | Ctrl + S on a new project → save window, right file type, saved (Blocks, Python, C++) | 357–361 | `test_ctrl_s_saves_a_new_project_through_the_save_dialog` |
+| IQT-20, TL-04 | Ctrl + S on a saved project → saved in the same file, no window (Blocks, Python, C++) | 362 | `test_ctrl_s_on_a_saved_project_saves_without_a_dialog` |
+| TL-12 | Ctrl + S and Ctrl + O with the cursor outside the project (Blocks, Python, C++) | new | `test_ctrl_s_and_ctrl_o_with_focus_outside_the_project` |
+| TL-13 | Ctrl + S while "Save now?" is open: saved once, the same project stays (Blocks, Python, C++) | new | `test_ctrl_s_while_save_now_is_open` |
+| IQT-22, TL-02 | Ctrl + Enter / E / L without a Brain → nothing (Blocks, Python, C++) | 409 | `test_start_stop_shortcuts_without_a_brain_do_nothing` |
 | IQT-21 | Shortcut names translated; shortcuts still work | 412–414 | `test_shortcut_names_translated_and_still_work_after_language_change` |
 | IQT-27–29 | Python / C++: shortcuts listed; Ctrl + H from code editor | 364–367, 373, 386–388 | `test_text_project_lists_shortcuts_and_ctrl_h_opens_help` |
 | IQT-31/32 | Speech dialog: bold Voices, sliders, green Test Voice, blue Done | 417–425, 445, 453 | `test_speech_settings.py::test_dialog_shows_voices_sliders_and_buttons` |
@@ -60,10 +70,10 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | IQT-40 | Red Stop replaces Test Voice; Stop stops speech | 448–451 | `test_stop_replaces_test_voice_while_speaking_and_stops_it` |
 | IQT-41 | Read Block reads the block; uses Speech Settings | 455–458 | `test_read_block_reads_the_block_aloud`, `test_read_block_uses_speech_settings` |
 | IQT-43 | Read Block after language change reads translated text | 463–471 | `test_read_block_after_language_change_reads_translated_text` |
-| IQT-48 | Hardware items listed, disabled without a Brain | 495, 515, 534 | `test_hardware.py::test_hardware_items_listed_and_disabled_without_a_brain` |
-| IQT-49 | Clicking a disabled Hardware item does nothing | new | `test_clicking_a_disabled_hardware_item_does_nothing` |
-| IQT-61 | API Reference opens this product's docs in a new tab | 572–576 | `test_new_tab_items.py::test_api_reference_opens_product_docs_in_new_tab` |
-| IQT-60 | Download Drivers opens VEX's driver link (IQ, EXP) | 569–571 | `test_download_drivers_opens_vex_driver_link_in_new_tab` |
+| IQT-48, TL-08 | Hardware items listed, disabled without a Brain (Blocks, Python, C++) | 495, 515, 534 | `test_hardware.py::test_hardware_items_listed_and_disabled_without_a_brain` |
+| IQT-49, TL-08 | Clicking a disabled Hardware item does nothing (Blocks, Python, C++) | new | `test_clicking_a_disabled_hardware_item_does_nothing` |
+| IQT-61, TL-09 | API Reference opens this product's docs in a new tab (Blocks, Python, C++) | 572–576 | `test_new_tab_items.py::test_api_reference_opens_product_docs_in_new_tab` |
+| IQT-60, TL-10 | Download Drivers opens VEX's driver link (IQ, EXP) (Blocks, Python, C++) | 569–571 | `test_download_drivers_opens_vex_driver_link_in_new_tab` |
 | IQT-63 | Expand replaces Logic with its 7 sub-categories | 578–579 ⚠️ | `test_logic_categories.py::test_expand_replaces_logic_with_its_subcategories` |
 | IQT-65/69 | Menu item flips Expand ↔ Collapse | 581, 587 | `test_menu_item_flips_between_expand_and_collapse` |
 | IQT-64 | Each expanded category jumps to its blocks | 580 | `test_clicking_each_expanded_category_jumps_to_it` |
@@ -78,8 +88,12 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | TM-24 | Cancel discards changes | new (V5) | `test_cancel_discards_changes` |
 | TM-25 | Disabling sounds removes the Sound category | new (V5) | `test_disabling_sounds_removes_sound_category` |
 | TM-26 | A sound with an empty field or a duplicate name can't be saved (message shown) | new (V5) | `test_incomplete_or_duplicate_sound_cannot_be_saved` |
-| — | Changing the voice keeps unsaved Pitch / Speed — **known issue, expected to fail** | 426–442 | `test_changing_voice_keeps_pitch_and_speed` |
-| — | Test Voice previews unsaved Pitch / Speed — **known issue, expected to fail** | 444 | `test_test_voice_previews_unsaved_pitch_and_speed` |
+| TL-11 | Switching sounds on adds the play-sound command to a text project (Python, C++) | new (V5) | `test_text_project_enabling_sounds_adds_command` |
+| TL-14, TM-27 | The sounds are saved with the project and come back when it is opened (Blocks, Python, C++) | new (V5) | `test_sounds_are_saved_with_the_project` |
+| TL-15 | Sounds: Cancel changes nothing; switching off removes the command (Python, C++) | new (V5) | `test_text_project_cancel_and_turn_off_sounds` |
+| TL-16 | Sounds: add, rename, delete in a text project (Python, C++) | new (V5) | `test_text_project_add_rename_delete_sound` |
+| TM-31 | Changing the voice keeps unsaved Pitch / Speed — **known issue, expected to fail** | 426–442 | `test_changing_voice_keeps_pitch_and_speed` |
+| TM-32 | Test Voice previews unsaved Pitch / Speed — **known issue, expected to fail** | 444 | `test_test_voice_previews_unsaved_pitch_and_speed` |
 
 ## Not automated yet
 
@@ -88,7 +102,6 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | myBlock / boolean / list / 2D list survive a theme change | 313–322 | Creating them goes through several dialogs; planned next |
 | Read Block on a converted switch block | 459–462 | Planned next |
 | IQ Gen 1 API Reference (`api.vex.com/iq1/home/`) | 573–574 | Needs switching the project to Gen 1 first |
-| Sound list saved inside the project | — (TM-27) | Needs confirming live first |
 
 ## Manual
 
@@ -109,7 +122,7 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | 336, 351–352, 390–391 | Ctrl + **0** (zero) | Ctrl + **O** |
 | 574, 576 | "**EXP** API Documentation" (IQ cases) | IQ API documentation |
 | 579 | Added categories include "**Time**" and "Switch" | "**Timer**"; Switch is there before expanding |
-| 543–568 | Hardware › Set Brain Name / Set Team Number | Not in the menu without a Brain — confirm with hardware |
+| 543–568 | Hardware › Set Brain Name / Set Team Number | Listed since December 2026, disabled without a Brain |
 
 ## Findings to raise with VEX
 

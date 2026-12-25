@@ -11,20 +11,20 @@ import pytest
 pytestmark = [pytest.mark.hardware, pytest.mark.requires("item:Hardware")]
 
 
-def test_hardware_items_listed_and_disabled_without_a_brain(tools, site):
-    """IQT-48, Testpad 495/515/534."""
+def test_hardware_items_listed_and_disabled_without_a_brain(tools, project, site):
+    """IQT-48, TL-08, Testpad 495/515/534."""
     rows = tools.open_submenu("Hardware")
     assert [r["label"] for r in rows] == list(site.hardware_items)
     enabled = [r["label"] for r in rows if not r["disabled"]]
     assert not enabled, f"Enabled with no Brain connected: {enabled}"
 
 
-def test_clicking_a_disabled_hardware_item_does_nothing(tools, vexcode, site):
-    """IQT-49 (new): no dialog, no update."""
+def test_clicking_a_disabled_hardware_item_does_nothing(tools, project, site):
+    """IQT-49, TL-08 (new): no dialog, no update."""
     for label in site.hardware_items:
         tools.open_submenu("Hardware")
         tools.submenu_item(label).click(force=True)  # force: it's disabled on purpose
-        vexcode.page.wait_for_timeout(800)
-        dialogs = vexcode.page.locator(".prompt_window:visible")
+        project.page.wait_for_timeout(800)
+        dialogs = project.page.locator(".prompt_window:visible")
         assert not dialogs.count(), f"{label!r} opened: {dialogs.first.inner_text()!r}"
         tools.close()

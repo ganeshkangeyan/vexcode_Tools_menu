@@ -10,12 +10,14 @@ dropdown lists the sound names. The delete button is disabled while only
 one sound is left.
 
 Added sounds use the app's own built-in sound file, so no external URL is
-involved. Whether the sound list is saved inside the project (TM-27) isn't
-covered yet.
+involved. In a Python / C++ project the same window adds a "Sound" group with
+a play_vexcode_sound / playVexcodeSound command to the toolbox.
 """
 import pytest
 from playwright.sync_api import expect
 
+from kinds import text_kinds
+from pages.base_page import wait_until
 from pages.tools_menu_page import ManageSoundsDialog
 
 pytestmark = [pytest.mark.sounds, pytest.mark.requires("item:Manage VEXcode Sounds")]
@@ -141,3 +143,94 @@ def test_incomplete_or_duplicate_sound_cannot_be_saved(tools, vexcode, name, url
     expect(dialog.root).to_contain_text(ManageSoundsDialog.VALIDATION_MESSAGE, timeout=5000)
     expect(dialog.root).to_be_visible()
     assert "Sound" not in vexcode.toolbox_categories()
+
+
+# --- Python / C++ projects, and saving with the project ------------------------------
+
+def _play_commands(vexcode) -> list:
+    """The play-sound commands offered in a text project's toolbox."""
+    return vexcode.page.evaluate("""() => [...document.querySelectorAll('.snippet')]
+        .map(e => e.textContent.trim()).filter(t => /play_?vexcode_?sound/i.test(t))""")
+
+
+def _expect_sounds(vexcode, on: bool):
+    if vexcode.kind == "blocks":
+        _wait_for_sound_category(vexcode, on)
+    else:
+        wait_until(lambda: bool(_play_commands(vexcode)) == on, 5,
+                   lambda: f"Expected the play-sound command {'in' if on else 'gone from'} the toolbox: {_play_commands(vexcode)}")
+
+
+@text_kinds
+def test_text_project_enabling_sounds_adds_command(tools, project):
+    """TL-11: sounds are off in a new text project; switching them on adds
+    the play-sound command, and the code on screen stays."""
+    content = project.edit()
+    _expect_sounds(project, False)
+    dialog = tools.open_manage_sounds()
+    expect(dialog.enable_checkbox).not_to_be_checked()
+    dialog.enable_checkbox.check()
+    dialog.save()
+    _expect_sounds(project, True)
+    assert content.split("\n")[-1] == project.content().split("\n")[-1]
+
+
+def test_sounds_are_saved_with_the_project(tools, project):
+    """TL-14, TM-27: the sound list and "enabled" are saved in the project. A
+    new project has sounds off; opening the file brings them back."""
+    dialog = tools.open_manage_sounds()
+    dialog.add_sound(NEW_SOUND, ManageSoundsDialog.BUILT_IN_SOUND_URL)
+    dialog.enable_checkbox.check()
+    dialog.save()
+    _expect_sounds(project, True)
+    file = project.file_name("With Sounds")
+    project.files.next_save(file)
+    project.focus_project()
+    project.page.keyboard.press("Control+s")
+    project.expect_saved_status("Saved")
+    saved = project.files.project(file)
+    assert saved["v5SoundsEnabled"] is True
+    assert [x["name"] for x in saved["v5Sounds"]] == [ManageSoundsDialog.DEFAULT_SOUND, NEW_SOUND]
+    project.start_new_project()
+    _expect_sounds(project, False)
+    project.files.next_open(file)
+    project.focus_project()
+    project.page.keyboard.press("Control+o")
+    _expect_sounds(project, True)
+    dialog = tools.open_manage_sounds()
+    assert [n for n, _ in dialog.rows()] == [ManageSoundsDialog.DEFAULT_SOUND, NEW_SOUND]
+
+
+@text_kinds
+def test_text_project_cancel_and_turn_off_sounds(tools, project):
+    """TL-15: Cancel changes nothing; switching sounds off removes the command."""
+    dialog = tools.open_manage_sounds()
+    dialog.enable_checkbox.check()
+    dialog.cancel()
+    _expect_sounds(project, False)
+    dialog = tools.open_manage_sounds()
+    dialog.enable_checkbox.check()
+    dialog.save()
+    _expect_sounds(project, True)
+    dialog = tools.open_manage_sounds()
+    dialog.enable_checkbox.uncheck()
+    dialog.save()
+    _expect_sounds(project, False)
+
+
+@text_kinds
+def test_text_project_add_rename_delete_sound(tools, project):
+    """TL-16: in a text project a sound can be added, renamed and deleted."""
+    dialog = tools.open_manage_sounds()
+    dialog.add_sound(NEW_SOUND, ManageSoundsDialog.BUILT_IN_SOUND_URL)
+    dialog.save()
+    dialog = tools.open_manage_sounds()
+    assert [n for n, _ in dialog.rows()] == [ManageSoundsDialog.DEFAULT_SOUND, NEW_SOUND]
+    dialog.name_inputs.nth(1).fill("renamed beep")
+    dialog.save()
+    dialog = tools.open_manage_sounds()
+    assert [n for n, _ in dialog.rows()] == [ManageSoundsDialog.DEFAULT_SOUND, "renamed beep"]
+    dialog.delete_sound(ManageSoundsDialog.DEFAULT_SOUND)
+    dialog.save()
+    dialog = tools.open_manage_sounds()
+    assert [n for n, _ in dialog.rows()] == ["renamed beep"]

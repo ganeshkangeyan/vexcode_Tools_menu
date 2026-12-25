@@ -75,8 +75,11 @@ class SiteConfig:
         return any(name == "Step" for name, _ in self.shortcuts)
 
 
-V5_HARDWARE = ("Reinstall Brain Firmware", "Reinstall Python System", "Install Brain Beta Firmware")
-IQ_EXP_HARDWARE = ("Reinstall Brain Firmware", "Reinstall Controller Firmware", "Reinstall Python System")
+# Re-recorded 2026-12-24: Set Brain Name / Set Team Number are new.
+V5_HARDWARE = ("Reinstall Brain Firmware", "Reinstall Python System", "Set Brain Name", "Set Team Number",
+               "Install Brain Beta Firmware")
+IQ_EXP_HARDWARE = ("Reinstall Brain Firmware", "Reinstall Controller Firmware", "Reinstall Python System",
+                   "Set Brain Name")
 DRIVERS_URL = "https://link.vex.com/vex-iq2-exp-drivers"
 
 SITES = {

@@ -43,7 +43,7 @@ def test_expand_replaces_logic_with_its_subcategories(tools, vexcode):
 
 
 def test_menu_item_flips_between_expand_and_collapse(tools):
-    """IQT-65/69, Testpad 581/587."""
+    """IQT-65, IQT-69, Testpad 581/587."""
     tools.choose(EXPAND)
     assert tools.labels()[-1] == COLLAPSE
     tools.choose(COLLAPSE)
@@ -64,7 +64,7 @@ def test_clicking_each_expanded_category_jumps_to_it(tools, vexcode):
 
 
 def test_expand_and_collapse_keep_every_logic_block(tools, vexcode):
-    """IQT-66/70, Testpad 582/588: the same blocks are offered, only
+    """IQT-66, IQT-70, Testpad 582/588: the same blocks are offered, only
     grouped differently."""
     offered = sorted(vexcode.flyout_block_types())
     tools.choose(EXPAND)
