@@ -67,6 +67,10 @@ class SiteConfig:
     def text_languages(self) -> list:
         return list(self.text_tools_items)
 
+    def hardware_for(self, kind: str) -> list:
+        """The Hardware items of a new project of this type."""
+        return [i for i in self.hardware_items if kind != "blocks" or i not in HARDWARE_AFTER_TEXT]
+
     def has_item(self, label: str) -> bool:
         return label in self.tools_items
 
@@ -75,7 +79,9 @@ class SiteConfig:
         return any(name == "Step" for name, _ in self.shortcuts)
 
 
-# Re-recorded 2026-12-24: Set Brain Name / Set Team Number are new.
+# These appear only once a text project has been opened, and then stay, also
+# in Blocks projects (confirmed on V5 4.68, 2026-12-25).
+HARDWARE_AFTER_TEXT = ("Set Brain Name", "Set Team Number")
 V5_HARDWARE = ("Reinstall Brain Firmware", "Reinstall Python System", "Set Brain Name", "Set Team Number",
                "Install Brain Beta Firmware")
 IQ_EXP_HARDWARE = ("Reinstall Brain Firmware", "Reinstall Controller Firmware", "Reinstall Python System",

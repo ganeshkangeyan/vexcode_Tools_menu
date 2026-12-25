@@ -11,8 +11,9 @@ to be *heard* are tested manually.
 **Project types.** The cases marked "Blocks, Python, C++" run in all three on
 every product that has them (GO: no C++; 123: Blocks only). Choose with
 `pytest --project=python`. Theme, Speech Settings, Expand Logic and Read Block
-exist only in Blocks projects. Verified on 2026-12-24: the Python and C++
-versions; the Blocks versions of the changed cases have not been run again yet.
+exist only in Blocks projects. Verified: the Python and C++
+versions on V5, IQ, EXP and GO on 2026-12-24, the Blocks versions on V5 on
+2026-12-25. Blocks on IQ, EXP, GO and 123 has not been run again yet.
 
 ## Tools menu on each product
 
@@ -122,7 +123,7 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | 336, 351–352, 390–391 | Ctrl + **0** (zero) | Ctrl + **O** |
 | 574, 576 | "**EXP** API Documentation" (IQ cases) | IQ API documentation |
 | 579 | Added categories include "**Time**" and "Switch" | "**Timer**"; Switch is there before expanding |
-| 543–568 | Hardware › Set Brain Name / Set Team Number | Listed since December 2026, disabled without a Brain |
+| 543–568 | Hardware › Set Brain Name / Set Team Number | Disabled without a Brain. In Blocks they are missing until a text project has been opened, then they stay |
 
 ## Findings to raise with VEX
 
@@ -133,4 +134,5 @@ In Python / C++ projects, Theme, Speech Settings and Expand Logic are not in the
 | **Picking a voice resets unsaved Pitch / Speed** | In Speech Settings, move the Pitch or Speed slider, then pick a different voice: both sliders jump back to their last saved values (100% by default), so the slider changes are lost. Picking the voice first, then the sliders, works. Confirmed 2026-11-28 on V5 4.68. Covered by `test_changing_voice_keeps_pitch_and_speed`, marked as a known issue (expected failure) until fixed. |
 | **Test Voice ignores unsaved Pitch / Speed** | Test Voice uses the voice picked in the dialog, but the last *saved* Pitch / Speed — slider changes are only heard after Done and reopening. Testpad 444 expects to hear them before saving. Confirmed 2026-11-28 on V5 4.68. Covered by `test_test_voice_previews_unsaved_pitch_and_speed`, marked as a known issue. |
 | **IQ C++ project: Help shows the Python help page** | On VEXcode IQ, Ctrl + H in a C++ project opens `api.vex.com/vexcode/iq2/home/python/Help_Landing.html` (the same page as a Python project). Confirmed 2026-11-30. The test accepts it for now; check whether a C++ help page should be shown. |
+| **Hardware items missing in Blocks until a text project was opened** | After opening VEXcode V5, a Blocks project's Hardware menu has no Set Brain Name / Set Team Number. Open a Python project once and they appear, and they stay when you go back to Blocks. Confirmed 2026-12-25 on V5 4.68. |
 | Help looks different on GO / IQ | V5, 123 and EXP show a short text ("Select a block to see more information."); GO and IQ show the VEX API site inside the Help panel. Not a bug as far as we know — the tests check each product's own style. |

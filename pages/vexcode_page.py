@@ -128,8 +128,19 @@ class VEXcodePage(BasePage):
 
     # --- Toolbox ---------------------------------------------------------
     def toolbox_categories(self) -> list:
-        return self.page.evaluate("""() => [...new Set([...document.querySelectorAll('.blocklyToolboxCategory')]
-            .map(c => c.innerText.trim()).filter(Boolean))]""")
+        """The category names, once they stopped changing: VEXcode redraws the
+        list about 0.1 s after a click and shows raw names like
+        "%{BKY_CATEGORY_EVENTS}" for a moment (confirmed 2026-12-25)."""
+        names, same = None, 0
+        for _ in range(50):
+            now = self.page.evaluate("""() => [...new Set([...document.querySelectorAll('.blocklyToolboxCategory')]
+                .map(c => c.innerText.trim()).filter(Boolean))]""")
+            same = same + 1 if now == names and not any("%{" in n for n in now) else 0
+            if same == 5:
+                break
+            names = now
+            self.page.wait_for_timeout(100)
+        return names
 
     def toolbox_category(self, name: str):
         return self.page.locator(".blocklyToolboxCategory").filter(has_text=name).first
