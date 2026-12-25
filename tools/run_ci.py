@@ -7,14 +7,16 @@ works the same from a terminal:
     python tools/run_ci.py --sites=v5,iq --markers="speech or theme"
     python tools/run_ci.py --sites=v5 --test-url=https://codev5-staging.vex.com/
     python tools/run_ci.py --browser=msedge
+    python tools/run_ci.py --project=python                 # only Python projects
+    python tools/run_ci.py --cases=TL-03,IQT-20             # only these test cases
 
 Every option falls back to an environment variable of the same name as the
-Jenkins build parameter (SITES, TEST_URL, BROWSER, MARKERS), so Jenkins
+Jenkins build parameter (SITES, TEST_URL, BROWSER, MARKERS,
+PROJECT, CASES, SKIP_CASES, PARALLEL), so Jenkins
 never has to quote a marker expression for both sh and bat.
 
-Sites run one after another, not in parallel: these are heavy apps behind
-Cloudflare, and parallel headed runs on one machine caused page-load
-timeouts (see README).
+Sites run one after another: these are heavy apps, loaded again for every
+test. --parallel=2 runs two side by side on a strong computer.
 
 Output in reports/:  <key>.html (screenshots of failures embedded),
 <key>.xml (JUnit -- test names prefixed with the site key so Jenkins shows
@@ -28,6 +30,7 @@ import argparse
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -53,7 +56,8 @@ def _prefix_junit_names(xml_path: Path, key: str):
     tree.write(xml_path, encoding="utf-8", xml_declaration=True)
 
 
-def run_site(key: str, url: str, override: bool, browser: str, markers: str, reports: Path) -> int:
+def run_site(key: str, url: str, override: bool, browser: str, markers: str, reports: Path,
+             choices: dict) -> int:
     cmd = [
         sys.executable, "-m", "pytest",
         f"--base-url={url}",
@@ -69,18 +73,23 @@ def run_site(key: str, url: str, override: bool, browser: str, markers: str, rep
         cmd.append(f"--site={key}")
     if markers:
         cmd += ["-m", markers]
+    cmd += [f"--{name}={value}" for name, value in choices.items() if value]
 
     env = {**os.environ}
     env.setdefault("VEX_SLOWMO", "1")  # no human watching -- don't slow down
+    env["PYTHONUNBUFFERED"] = "1"      # each result shows in the log at once
 
-    print(f"\n=== {key}: {url}  ({browser}{', -m ' + repr(markers) if markers else ''})", flush=True)
+    print(f"\n=== {key}: {url}  ({browser}{', -m ' + repr(markers) if markers else ''}"
+          + "".join(f", {n}={v}" for n, v in choices.items() if v) + ")", flush=True)
     log_path = reports / f"{key}.log"
     with open(log_path, "w", encoding="utf-8") as log:
         proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         for line in proc.stdout:
-            sys.stdout.write(line)
+            sys.stdout.write(f"[{key}] {line}")
+            sys.stdout.flush()
             log.write(line)
+            log.flush()
         proc.wait()
     _prefix_junit_names(reports / f"{key}.xml", key)
     return proc.returncode
@@ -113,6 +122,12 @@ def main() -> int:
                     help="chromium or msedge (env BROWSER)")
     ap.add_argument("--markers", default=os.environ.get("MARKERS", ""),
                     help="pytest -m expression, e.g. 'save or save_as'; empty = everything (env MARKERS)")
+    ap.add_argument("--project", default=os.environ.get("PROJECT") or "all",
+                    help="project types: all, or a comma list of blocks,python,cpp (env PROJECT)")
+    ap.add_argument("--cases", default=os.environ.get("CASES", ""), help="only these case IDs (env CASES)")
+    ap.add_argument("--skip-cases", default=os.environ.get("SKIP_CASES", ""), help="not these case IDs (env SKIP_CASES)")
+    ap.add_argument("--parallel", type=int, default=int(os.environ.get("PARALLEL") or 1),
+                    help="how many sites run at the same time (env PARALLEL)")
     ap.add_argument("--reports", default=str(ROOT / "reports"))
     args = ap.parse_args()
 
@@ -135,18 +150,24 @@ def main() -> int:
         old.unlink()  # a stale report from an earlier build must not look like this build's result
 
     host_for = {cfg.key: host for host, cfg in SITES.items()}
-    results = {}
-    for key in keys:
-        url = test_url or f"https://{host_for[key]}/"
-        results[key] = run_site(key, url, bool(test_url), args.browser, args.markers.strip(), reports)
+    choices = {"project": args.project.strip(), "cases": args.cases.strip(), "skip-cases": args.skip_cases.strip()}
+
+    def run(key: str) -> int:
+        return run_site(key, test_url or f"https://{host_for[key]}/", bool(test_url), args.browser,
+                        args.markers.strip(), reports, choices)
+
+    with ThreadPoolExecutor(max(1, args.parallel)) as pool:
+        results = dict(zip(keys, pool.map(run, keys)))
 
     print("\n=== Summary")
-    meaning = {0: "passed", 1: "TESTS FAILED", 5: "NO TESTS MATCHED"}
+    meaning = {0: "passed", 1: "TESTS FAILED", 5: "no such tests"}
     for key, rc in results.items():
         tail = (reports / f"{key}.log").read_text(encoding="utf-8").strip().splitlines()
         print(f"  {key:4} {meaning.get(rc, f'ERROR (pytest exit {rc})'):18} {tail[-1] if tail else ''}")
 
     codes = set(results.values())
+    if codes > {5}:
+        codes -= {5}      # some sites had nothing to run (123 has no Python or C++)
     if codes <= {0}:
         return 0
     if codes <= {0, 1}:

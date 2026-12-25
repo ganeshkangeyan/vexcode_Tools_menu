@@ -35,11 +35,14 @@ playwright install chromium
 pytest                                         # V5 (default site)
 pytest --base-url=https://codeiq.vex.com/      # another product
 pytest -m speech                               # one Tools area (see markers below)
+pytest --project=python                        # one project type: blocks, python, cpp
+pytest --cases=TL-03,IQT-20                    # only these cases (--skip-cases leaves cases out)
 pytest --html=report.html --self-contained-html
 ```
 
 Markers: `tools_menu`, `theme`, `shortcuts`, `speech`, `hardware`, `drivers`,
-`api_reference`, `logic_categories`, `sounds`.
+`api_reference`, `logic_categories`, `sounds`, and the project types `blocks`,
+`python`, `cpp`.
 
 `VEX_SLOWMO=<ms>` sets the pause between actions (default 500 ms so a person
 can follow along; use `VEX_SLOWMO=1` for unattended runs).
@@ -61,11 +64,14 @@ pytest --base-url=https://codev5-staging.vex.com/ --site=v5 # anything else: nam
 | Area | How |
 |---|---|
 | **Keyboard shortcuts** | Playwright presses the keys into the page — to VEXcode the same as a physical keyboard; no on-screen keyboard. Each test also checks VEXcode *handled* the key (blocked the browser's own Ctrl+H / Ctrl+S / Ctrl+O action) — `pages/spies.py`. |
-| **Ctrl+O / Ctrl+S** | The browser's native Open/Save dialogs can't be automated, so they're replaced by fakes (`pages/open_mock.py`, `pages/save_mock.py`, same as the File menu suite) that record what VEXcode asked for. Nothing is opened or saved on disk. |
+| **Ctrl+O / Ctrl+S** | No browser test can click the Windows Open / Save window, so only that window is replaced (`pages/browser_files.py`, same as the File menu suite). VEXcode writes and reads real files in the test browser's private storage, and the tests check what is in them. |
 | **Speech** | A test can't hear, so it checks what VEXcode asks the browser to say — text, voice, pitch, speed (`pages/spies.py`). The speech really runs, at volume 0, so Test Voice → Stop behaves as for a user. Voices come from the operating system; tests needing a voice skip on a machine without any. |
 | **"Kept after refresh"** | Reloading the tab sends the automated browser to Cloudflare's "Performing security verification" page, which never completes. So these tests open VEXcode again in a **new tab** of the same browser profile — the same check (VEXcode reads the saved setting when it starts). |
 | **API Reference / Download Drivers** | Both open a new tab; the test checks its address. Download Drivers opens VEX's driver link, so nothing is downloaded. |
 | **Hardware** | Only "listed and disabled without a Brain". Real firmware actions are manual. |
+
+A test that uses the `project` fixture runs in a Blocks, a Python and a C++
+project. The browser is started so that it can't reach VEX's feedback server.
 
 Every test gets a fresh browser profile, so settings a test changes (theme,
 speech, expanded categories — kept in the browser's local storage) never
@@ -89,7 +95,8 @@ Tests for an item a product doesn't have are skipped with a reason, via
 ## Jenkins
 
 Same setup as the File menu suite: `Jenkinsfile` + `tools/run_ci.py`, build
-parameters `SITES`, `TEST_URL`, `BROWSER`, `MARKERS`. Scheduled weekday nights
+parameters `SITES`, `TEST_URL`, `BROWSER`, `MARKERS`, `PROJECT`, `CASES`,
+`SKIP_CASES`. Scheduled weekday nights
 around **3 AM**, after the File menu suite's 1 AM run on the same agent.
 
 ```bash
@@ -108,7 +115,8 @@ pages/
   vexcode_page.py        workspace, toolbox, theme, Help panel, text projects, reopen()
   tools_menu_page.py     ToolsMenu, SpeechSettingsDialog, ManageSoundsDialog
   spies.py               speech + keyboard recorders
-  save_mock.py, open_mock.py   native Save / Open dialog fakes
+  browser_files.py       real files instead of the Windows file window
+kinds.py                 project types: Blocks, Python, C++
 tests/
   test_tools_menu.py     the menu itself
   test_theme.py

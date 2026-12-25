@@ -10,7 +10,8 @@ import re
 
 from playwright.sync_api import Page, expect
 
-from pages.base_page import BasePage
+from pages.base_page import BasePage, wait_until
+from pages.browser_files import BrowserFiles
 from sites import SiteConfig
 
 LANGUAGE_BUTTONS = {"python": "Python", "cpp": "C++"}
@@ -38,6 +39,8 @@ class VEXcodePage(BasePage):
     def __init__(self, page: Page, site: SiteConfig):
         super().__init__(page)
         self.site = site
+        self.kind = "blocks"
+        self.files = BrowserFiles(page)
 
     def reopen(self):
         """Open VEXcode again in a new tab of the same browser profile (so
@@ -50,15 +53,15 @@ class VEXcodePage(BasePage):
         in a new tab is a normal navigation and loads fine, and it checks
         the same thing a refresh does -- VEXcode reading the saved settings
         when it starts."""
-        from pages import open_mock, save_mock, spies
+        from pages import spies
         url = self.page.url.split("#")[0]
         old, new = self.page, self.page.context.new_page()
-        save_mock.install(new)
-        open_mock.install(new)
+        BrowserFiles.install(new)
         spies.install(new)
         new.goto(url, timeout=60000)
         old.close()
         self.page = new
+        self.files = BrowserFiles(new)
         self.wait_until_loaded()
         self.close_startup_whats_new()
         self.page.wait_for_function("() => window.Blockly && Blockly.getMainWorkspace()", timeout=30000)
@@ -95,9 +98,7 @@ class VEXcodePage(BasePage):
 
     def click_workspace(self):
         """Click an empty spot of the Blocks workspace (gives it keyboard
-        focus, drops a block that's following the mouse). A raw mouse click
-        on purpose: a duplicated block sticks to the pointer until the next
-        click, and Playwright's normal click would wait for it forever."""
+        focus)."""
         box = self.workspace.bounding_box()
         self.page.mouse.click(box["x"] + box["width"] * 0.75, box["y"] + box["height"] * 0.7)
         self.page.wait_for_timeout(300)
@@ -107,15 +108,39 @@ class VEXcodePage(BasePage):
         the copy on the workspace -- an unsaved change on a Blocks project."""
         self.default_blocks_hat.click(button="right")
         self.page.locator(".blocklyMenuItem", has_text="Duplicate").first.click()
-        self.click_workspace()
+        # The copy follows the mouse until the next click. Click only once it
+        # does: a click that comes too early leaves it on the mouse, and the
+        # next click outside the workspace deletes it.
+        box = self.workspace.bounding_box()
+        x, y = box["x"] + box["width"] * 0.75, box["y"] + box["height"] * 0.7
+        moving = self.page.locator(".blocklyDragging")
+
+        def follows():
+            self.page.mouse.move(x - 20, y - 20)
+            self.page.mouse.move(x, y)
+            return moving.count() > 0
+        wait_until(follows, 5, "The duplicated block didn't follow the mouse")
+        self.page.mouse.click(x, y)
+        wait_until(lambda: moving.count() == 0, 5, "The duplicated block didn't drop")
 
     def top_block_count(self) -> int:
         return self.page.evaluate("() => Blockly.getMainWorkspace().getTopBlocks(false).length")
 
     # --- Toolbox ---------------------------------------------------------
     def toolbox_categories(self) -> list:
-        return self.page.evaluate("""() => [...new Set([...document.querySelectorAll('.blocklyToolboxCategory')]
-            .map(c => c.innerText.trim()).filter(Boolean))]""")
+        """The category names, once they stopped changing: VEXcode redraws the
+        list about 0.1 s after a click and shows raw names like
+        "%{BKY_CATEGORY_EVENTS}" for a moment (confirmed 2026-12-25)."""
+        names, same = None, 0
+        for _ in range(50):
+            now = self.page.evaluate("""() => [...new Set([...document.querySelectorAll('.blocklyToolboxCategory')]
+                .map(c => c.innerText.trim()).filter(Boolean))]""")
+            same = same + 1 if now == names and not any("%{" in n for n in now) else 0
+            if same == 5:
+                break
+            names = now
+            self.page.wait_for_timeout(100)
+        return names
 
     def toolbox_category(self, name: str):
         return self.page.locator(".blocklyToolboxCategory").filter(has_text=name).first
@@ -157,10 +182,10 @@ class VEXcodePage(BasePage):
         Iframe Help (GO/IQ): the VEX API site's Help landing page for Blocks
         or for text. (IQ C++ loads the *python* landing page -- 2026-11-30,
         see TEST_CASES.md findings -- so text projects accept either.)"""
-        expect(self.help_panel).to_be_visible(timeout=5000)
+        expect(self.help_panel).to_be_visible(timeout=15000)
         if self.site.help_iframe:
             frame = self.help_panel.locator("iframe")
-            expect(frame).to_be_visible(timeout=5000)
+            expect(frame).to_be_visible(timeout=15000)
             kind = "(python|cpp)" if text_project else "blocks"
             expect(frame).to_have_attribute("src", re.compile(
                 re.escape(self.site.help_landing_base) + kind + r"/Help_Landing\.html"))
@@ -202,8 +227,76 @@ class VEXcodePage(BasePage):
             dialog.get_by_role("button", name=self.site.project_type_choice, exact=True).click()
         expect(self.page.locator(".monaco-editor")).to_be_visible(timeout=15000)
 
+    def start_new_project(self):
+        """A new project of the same type (nothing unsaved)."""
+        if self.kind != "blocks":
+            self.start_text_project(self.kind)
+        else:
+            self._file_menu_item("New Blocks Project")
+            if self.site.project_type_choice:
+                self.page.locator(".prompt_window").get_by_role(
+                    "button", name=self.site.project_type_choice, exact=True).click()
+        wait_until(lambda: self.saved_indicator.inner_text().strip() == "Not Saving", 10, "No new project")
+
     def click_code_editor(self):
         self.page.locator(".monaco-editor .view-lines").first.click()
+
+    # --- The current project, whatever its type ---------------------------
+    def content(self):
+        """The full code of a text project, or the list of blocks."""
+        if self.kind == "blocks":
+            return _blocks(self.page.evaluate(
+                "() => Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(Blockly.getMainWorkspace()))"))
+        self.page.locator(".monaco-editor textarea.inputarea").first.focus()
+        self.page.keyboard.press("Control+a")
+        code = self.page.evaluate("""() => {
+            const data = new DataTransfer();      // the editor's copy text, without the clipboard
+            document.activeElement.dispatchEvent(
+                new ClipboardEvent('copy', {clipboardData: data, bubbles: true, cancelable: true}));
+            return data.getData('text/plain');
+        }""")
+        self.page.keyboard.press("Control+End")
+        return _clean(code)
+
+    def file_content(self, name: str):
+        project = self.files.project(name)
+        return _blocks(project["workspace"]) if project.get("mode") == "Blocks" else _clean(project["textContent"])
+
+    def focus_project(self):
+        """Put the keyboard in the code / on the Blocks workspace."""
+        if self.kind == "blocks":
+            self.click_workspace()
+        else:
+            self.click_code_editor()
+            self.page.keyboard.press("Control+End")
+
+    def edit(self):
+        """One more "when started" block, or a new comment line. Returns the
+        project's new content."""
+        before = self.content()
+        if self.kind == "blocks":
+            self.add_unsaved_blocks_change()
+        else:
+            self.focus_project()
+            self.page.keyboard.type("\n" + {"python": "# ", "cpp": "// "}[self.kind] + f"change {before.count('change ') + 1}")
+        wait_until(lambda: self.content() != before, 5, "The change didn't appear")
+        return self.content()
+
+    def file_name(self, name: str) -> str:
+        return name + self.site.project_extension.replace("blocks", self.kind)
+
+    def project_name(self) -> str:
+        return self.page.locator("input.for_name").input_value()
+
+    def expect_project(self, name: str, status: str, content):
+        """This project is open, with exactly this code / these blocks."""
+        wait_until(lambda: (self.project_name(), self.saved_indicator.inner_text().strip()) == (name, status), 10,
+                   lambda: f"Expected {name!r} / {status!r}, got {self.project_name()!r} / {self.saved_indicator.inner_text()!r}")
+        wait_until(lambda: self.content() == content, 5, lambda: f"The project changed. Now: {self.content()!r}")
+
+    def expect_file(self, file: str, content, timeout: float = 5):
+        wait_until(lambda: self.files.read(file) and self.file_content(file) == content, timeout,
+                   lambda: f"{file!r} doesn't hold the project. Files: {self.files.names()}")
 
     # --- Language --------------------------------------------------------
     def set_language(self, code: str):
@@ -219,3 +312,11 @@ class VEXcodePage(BasePage):
         except Exception:
             pass  # no notice for this language
         self.page.wait_for_timeout(1000)
+
+
+def _clean(code: str) -> str:
+    return code.replace("\r\n", "\n").replace("\u00a0", " ").strip()
+
+
+def _blocks(workspace_xml: str) -> list:
+    return re.findall(r'<(?:block|shadow) type="([^"]+)"', workspace_xml)

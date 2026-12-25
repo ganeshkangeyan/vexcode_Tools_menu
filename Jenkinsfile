@@ -40,6 +40,10 @@ pipeline {
                description: 'Firefox is not offered: VEXcode itself refuses to run in Firefox.')
         string(name: 'MARKERS', defaultValue: '',
                description: "Optional pytest -m expression to run a subset, e.g. 'speech or theme'. Markers: tools_menu, theme, shortcuts, speech, hardware, drivers, api_reference, logic_categories, sounds. Empty = everything.")
+        choice(name: 'PROJECT', choices: ['all', 'blocks', 'python', 'cpp', 'python,cpp'],
+               description: 'Project type to test.')
+        string(name: 'CASES', defaultValue: '', description: 'Optional: only these test case IDs, e.g. TL-03,IQT-20. See TEST_CASES.md.')
+        string(name: 'SKIP_CASES', defaultValue: '', description: 'Optional: leave these test case IDs out.')
     }
 
     options {
@@ -81,7 +85,7 @@ pipeline {
             steps {
                 script {
                     // Parameters reach tools/run_ci.py as env vars (SITES,
-                    // TEST_URL, BROWSER, MARKERS) -- no shell quoting needed.
+                    // TEST_URL, BROWSER, MARKERS, PROJECT, ...) -- no shell quoting needed.
                     int rc = isUnix()
                         ? sh(returnStatus: true, script: 'xvfb-run -a --server-args="-screen 0 1920x1080x24" .venv/bin/python tools/run_ci.py')
                         : bat(returnStatus: true, script: '.venv\\Scripts\\python tools\\run_ci.py')

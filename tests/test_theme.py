@@ -23,7 +23,7 @@ def test_theme_submenu_offers_standard_and_classic(tools):
 
 
 def test_fresh_browser_uses_standard_theme(vexcode):
-    """TM-07 / Testpad 295: with nothing stored (fresh browser profile),
+    """IQT-07, Testpad 295: with nothing stored (fresh browser profile),
     the default theme is Standard."""
     assert vexcode.workspace_theme() == STANDARD
 

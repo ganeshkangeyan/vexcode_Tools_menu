@@ -7,6 +7,8 @@ Testpad references are to the IQ "Blockly Editor" script (478), lines
 """
 import pytest
 
+from kinds import text_kinds
+
 pytestmark = pytest.mark.tools_menu
 
 SUBMENU_ITEMS = {"Theme", "Keyboard Shortcuts", "Hardware"}
@@ -37,14 +39,11 @@ def test_only_theme_shortcuts_and_hardware_have_submenus(tools):
     assert with_submenu == SUBMENU_ITEMS & set(tools.labels())
 
 
-@pytest.mark.parametrize("language", [
-    pytest.param("python", marks=pytest.mark.requires("python")),
-    pytest.param("cpp", marks=pytest.mark.requires("cpp")),
-])
-def test_text_project_tools_menu(tools, vexcode, site, language):
-    """Testpad 472-482: in a Python / C++ project, Speech Settings (and
+@text_kinds
+def test_text_project_tools_menu(tools, vexcode, site, kind):
+    """TM-30, Testpad 472-482: in a Python / C++ project, Speech Settings (and
     Theme, Expand Logic) are not in the Tools menu."""
-    vexcode.start_text_project(language)
+    vexcode.start_text_project(kind)
     labels = tools.labels()
-    assert labels == list(site.text_tools_items[language])
+    assert labels == list(site.text_tools_items[kind])
     assert "Speech Settings" not in labels
