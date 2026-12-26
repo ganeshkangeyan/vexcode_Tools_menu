@@ -19,6 +19,7 @@ from pages.base_page import BasePage
 from pages.browser_files import BrowserFiles
 from pages.tools_menu_page import ToolsMenu
 from pages.vexcode_page import VEXcodePage
+from sign_in import context_args, open_page
 from sites import SiteConfig, site_for_url
 
 # The live Feedback server. A browser switch, so no test can ever reach it.
@@ -42,6 +43,11 @@ def browser_type_launch_args(browser_type_launch_args, pytestconfig):
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args):
     return {**browser_context_args, "viewport": {"width": 1600, "height": 900}}
+
+
+@pytest.fixture
+def context(new_context, base_url):
+    return new_context(**context_args(base_url))     # signs in to protected test sites
 
 
 # --- Options -----------------------------------------------------------------
@@ -175,7 +181,7 @@ def vexcode(page, site, _noted, record_testsuite_property) -> VEXcodePage:
     storage) never leak into the next test."""
     BrowserFiles.install(page)
     spies.install(page)
-    page.goto("/", timeout=60000)
+    open_page(page, "/")
     app = VEXcodePage(page, site)
     app.wait_until_loaded()
     app.close_startup_whats_new()

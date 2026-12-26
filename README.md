@@ -59,6 +59,13 @@ pytest --base-url=https://staging.codev5.vex.com/           # subdomain of a pro
 pytest --base-url=https://codev5-staging.vex.com/ --site=v5 # anything else: name the product
 ```
 
+**A test site that asks for a username and password** (such as `https://test-codeexp.vex.com/`): create `vexcode_test_sites.env` in your user folder (`C:\Users\<you>\`) with the two lines below. Runs from a terminal and from Jenkins on the same account use it. Never put it in Git.
+
+```
+VEX_SITE_USER=
+VEX_SITE_PASSWORD=
+```
+
 ## How the tricky parts are tested
 
 | Area | How |
